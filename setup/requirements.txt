@@ -1,0 +1,15 @@
+# Python 3.11, installed next to PyTorch 2.1.2 (CUDA 12.1) and TensorFlow 2.13
+numpy==1.23.5
+protobuf==3.20.3
+typing-extensions==4.5.0
+easydict==1.13
+einops==0.8.1
+ema-pytorch==0.7.7
+gitpython==3.1.45
+matplotlib==3.6.1
+pyyaml==6.0.2
+scikit-image==0.20.0
+scikit-learn==1.2.2
+tqdm==4.67.1
+wandb==0.19.11
+waymo-open-dataset-tf-2-12-0==1.6.7

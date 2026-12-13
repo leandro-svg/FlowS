@@ -1,0 +1,166 @@
+DATA_CONFIG:
+  CENTER_OFFSET_OF_MAP:
+  - 30.0
+  - 0
+  DATASET: WaymoDataset
+  DATA_RESCALE: linear
+  DATA_ROOT: data/waymo
+  INFO_FILE:
+    eval: processed_scenarios_val_infos.pkl
+    inter_eval: processed_scenarios_val_inter_infos.pkl
+    inter_test: processed_scenarios_test_inter_infos.pkl
+    test: processed_scenarios_test_infos.pkl
+    train: processed_scenarios_training_infos.pkl
+  INFO_FILTER_DICT:
+    filter_info_by_object_type:
+    - TYPE_VEHICLE
+    - TYPE_PEDESTRIAN
+    - TYPE_CYCLIST
+  NUM_OF_SRC_POLYLINES: 768
+  NUM_POINTS_EACH_POLYLINE: 20
+  OBJECT_TYPE:
+  - TYPE_VEHICLE
+  - TYPE_PEDESTRIAN
+  - TYPE_CYCLIST
+  POINT_SAMPLED_INTERVAL: 1
+  SAMPLE_INTERVAL:
+    eval: 1
+    inter_eval: 10
+    inter_test: 10
+    test: 1
+    train: 1
+  SPLIT_DIR:
+    eval: processed_scenarios_validation
+    inter_eval: processed_scenarios_validation_interactive
+    inter_test: processed_scenarios_testing_interactive
+    test: processed_scenarios_testing
+    train: processed_scenarios_training
+  VECTOR_BREAK_DIST_THRESH: 1.0
+DEVICE: cuda
+LOCAL_RANK: 0
+MODEL_DMT:
+  CONTEXT_ENCODER:
+    DROPOUT_OF_ATTN: 0.1
+    D_MODEL: 256
+    NUM_ATTN_HEAD: 8
+    NUM_ATTN_LAYERS: 6
+    NUM_CHANNEL_IN_MLP_AGENT: 256
+    NUM_CHANNEL_IN_MLP_MAP: 64
+    NUM_INPUT_ATTR_AGENT: 29
+    NUM_INPUT_ATTR_MAP: 9
+    NUM_LAYER_IN_MLP_AGENT: 3
+    NUM_LAYER_IN_MLP_MAP: 5
+    NUM_LAYER_IN_PRE_MLP_MAP: 3
+    NUM_OF_ATTN_NEIGHBORS: 16
+    USE_LOCAL_ATTN: true
+  DENOISING:
+    CTC_LOSS: true
+    FM:
+      OBJECTIVE: pred_data
+      PATH_SCHEDULE: linear
+      PRIOR_NETWORK:
+        DETACH_PRIOR_FROM_CFM: true
+        DIVERSITY_MARGIN: 0.055
+        DIVERSITY_WEIGHT: 0.1
+        DROPOUT: 0.1
+        ENTROPY_WEIGHT: 0.0
+        FREEZE_AFTER_EPOCH: 10000
+        HIDDEN_DIM: 192
+        INIT_SIGMA: -1.5
+        LOSS_WEIGHT: 1.0
+        MIXTURE_LOSS_WEIGHT: 0.05
+        MIXTURE_TEMP: 1.3
+        NUM_LAYERS: 2
+        SIGMA_MAX: 0.8
+        SIGMA_MIN: 0.3
+        TURN_COV_MARGIN: 0.05
+        TURN_COV_WEIGHT: 0.025
+        USE_MIXTURE_WEIGHTS: true
+        USE_MODE_EMBEDDINGS: true
+        USE_PER_TIMESTEP_SIGMA: true
+        USE_V2_ENHANCED: true
+        WARMUP_EPOCHS: 0
+        Y_DIST_MATCH_WEIGHT: 0.2
+        Y_DIVERSITY_AXIS: 1
+        Y_DIVERSITY_MARGIN: 0.033
+        Y_DIVERSITY_WEIGHT: 0.05
+        Y_NUM_BINS: 25
+        Y_RANGE:
+        - -0.833
+        - 0.833
+      SAMPLING_STEPS: 128
+      CONSISTENCY_EVERY: 2
+      DISPLACEMENT_SAMPLING:
+        NOISE_STRATEGY: independent
+        NUM_STEPS: 1
+        PRIOR_TAU: 0.5
+        TIME_SCHEDULE: linear
+      DISPLACEMENT_WARMUP_EPOCHS: 0
+      T_SCHEDULE: uniform
+      USE_FM_VELOCITY_HEAD: true
+      USE_LEARNED_PRIOR: true
+      USE_DISPLACEMENT_FIELD: true
+    TIED_NOISE: true
+  DEVICE: cuda
+  DMT:
+    CENTER_OFFSET_OF_MAP:
+    - 30.0
+    - 0
+    CONTEXT_D_MODEL: 256
+    DEPTH: 6
+    DROPOUT: 0.1
+    D_MAP: 256
+    D_OBJ: 256
+    D_QUERY: 512
+    HEADS: 8
+    INTENTION_POINTS_FILE: data/waymo/cluster_16_center_dict.pkl
+    LOSS_WEIGHTS:
+      cls: 1.0
+      fm_vel: 0.5
+      pl: 0.1
+      reg: 1.0
+      vel: 2
+    NUM_BASE_MAP_POLYLINES: 256
+    NUM_FUTURE_FRAMES: 80
+    NUM_MOTION_MODES: 6
+    NUM_QUERY: 16
+    NUM_WAYPOINT_MAP_POLYLINES: 128
+    OBJECT_TYPE:
+    - TYPE_VEHICLE
+    - TYPE_PEDESTRIAN
+    - TYPE_CYCLIST
+    TOPO_GUIDED_ATTN:
+      DISTANCE_THRESHOLD: 5.0
+      D_TOPO: 128
+      ENABLE: true
+      LOSS_WEIGHT: 0.5
+      TOP_K: 16
+    JOINT_ATTN:
+      ENABLE: true
+      RERANK_WEIGHT: 0.2
+      RERANK_MIN_DIST: 1.5
+OPT:
+  BATCH_SIZE_PER_GPU: 20
+  DECAY_STEP_LIST:
+  - 20
+  - 25
+  - 30
+  - 35
+  - 48
+  - 55
+  DIST_TRAIN: true
+  EMA_COEF: 1
+  GRAD_NORM_CLIP: 1.0
+  LR: 0.00015
+  LR_CLIP: 1.0e-06
+  LR_DECAY: 0.5
+  NUM_EPOCHS: 50
+  OPTIMIZER: AdamW
+  SCHEDULER: lambdaLR
+  TOTAL_GPUS: 2
+  WEIGHT_DECAY: 0.01
+  WITHOUT_SYNC_BN: false
+  WORKERS: 4
+PROFILE_INFERENCE: true
+TAG: flows_K16
+TAG_SAVE_DIR: best_prior_displacement_joint

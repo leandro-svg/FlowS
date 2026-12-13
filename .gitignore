@@ -1,0 +1,25 @@
+# Data, results and environments
+/data/*
+!/data/waymo/
+/data/waymo/*
+!/data/waymo/cluster_16_center_dict.pkl
+!/data/waymo/cluster_32_center_dict.pkl
+!/data/waymo/cluster_64_center_dict.pkl
+/output
+/.venv
+wandb/
+*.pth
+*.log
+
+# Build products
+__pycache__/
+*.pyc
+*.so
+*.egg-info/
+/build/
+/flows/version.py
+
+# Editors and tools
+.vscode/
+.idea/
+.claude/
