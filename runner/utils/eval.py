@@ -149,6 +149,8 @@ def eval_ensemble_ckpts(test_loader, cfg, args, logger, submission_info=None):
         # Store inference-time hyperparameters on each denoiser
         denoiser_i._override_nms_radius = getattr(args, 'nms_radius', None)
         denoiser_i._override_score_temperature = getattr(args, 'score_temperature', None)
+        denoiser_i.output_selection = args.output_selection
+        denoiser_i.coverage_samples = args.coverage_samples
 
         it_i, epoch_i = _load_ckpt_into_denoiser(denoiser_i, ckpt_path, dist_test, logger, ema_weight_kw=ema_weight_kw)
         if torch.cuda.is_available():
@@ -176,7 +178,8 @@ def eval_ensemble_ckpts(test_loader, cfg, args, logger, submission_info=None):
         modes_per_model=getattr(args, 'modes_per_model', None),
         use_sigmoid_scores=getattr(args, 'use_sigmoid_scores', False),
         ensemble_score_norm=getattr(args, 'ensemble_score_norm', 'per_model'),
-        ensemble_fusion=getattr(args, 'ensemble_fusion', 'nms'),
+        ensemble_fusion='coverage' if args.output_selection == 'coverage' else getattr(args, 'ensemble_fusion', 'nms'),
+        coverage_samples=args.coverage_samples,
     )
 
     # Optionally evaluate each member separately (for debugging/comparison)

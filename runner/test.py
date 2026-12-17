@@ -110,6 +110,14 @@ def parse_config():
                         choices=['nms', 'wtf'],
                         help='Ensemble fusion strategy: nms=hard endpoint NMS (default), wtf=weighted trajectory fusion (merges similar modes for better mAP)')
 
+    # How the 6 outputs are chosen
+    parser.add_argument('--output_selection', choices=['nms', 'coverage'], default='nms',
+                        help='nms: endpoint NMS, the setting of the paper (default). coverage: pick the trajectories that '
+                             'cover the most predicted probability. Works for one model and for an ensemble, where it '
+                             'replaces --ensemble_fusion. Ignores --nms_radius and --score_temperature.')
+    parser.add_argument('--coverage_samples', type=int, default=4096,
+                        help='Number of endpoints sampled per agent by --output_selection coverage')
+
     # general evaluation settings
     parser.add_argument('--full_eval', action='store_true', default=False, help='use full validation set for evaluation')
 
@@ -125,6 +133,8 @@ def parse_config():
     parser.add_argument('--method_nm', type=str, default='anonymous', help='unique method name')
     
     args = parser.parse_args()
+    if args.output_selection == 'coverage' and args.interactive:
+        parser.error('--output_selection coverage scores agents one by one, so it does not support --interactive')
 
     # Accept paths with a trailing comma
     def _sanitize_path_arg(value):
@@ -436,6 +446,8 @@ def main():
         # Store inference-time hyperparameters on denoiser for _forward_sampling
         denoiser._override_nms_radius = args.nms_radius          # None = use default 2.0
         denoiser._override_score_temperature = args.score_temperature  # None = no scaling
+        denoiser.output_selection = args.output_selection
+        denoiser.coverage_samples = args.coverage_samples
 
     # Initialize timing statistics tracker
     cfg.ENABLE_TIMING = True  # Enable detailed timing in evaluation

@@ -11,6 +11,7 @@
 #   bash runner/scripts/eval.sh <run_dir>                 # one step, the paper's setting
 #   STEPS=4 bash runner/scripts/eval.sh <run_dir>         # more steps
 #   bash runner/scripts/eval.sh <run_dir> --interactive   # interactive split, joint metrics
+#   bash runner/scripts/eval.sh <run_dir> --output_selection coverage   # choose the outputs by covered probability
 #
 # <run_dir> holds *_updated.yaml and ckpt/best_model.pth. Extra arguments are passed on to test.py.
 # Keep --nms_radius, --prior_tau and --score_temperature unset to match the paper.

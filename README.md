@@ -71,6 +71,24 @@ bash runner/scripts/ensemble.sh val <run> <run> ...
 
 The last metric line reads `minADE & minFDE & MissRate & mAP`. Leave `--nms_radius`, `--prior_tau` and `--score_temperature` at their defaults to match the single-model results.
 
+### Choosing the outputs by coverage
+
+By default the 6 outputs come from endpoint NMS for one model and from weighted trajectory fusion for an ensemble, as in the paper. `--output_selection coverage` picks them differently: it samples endpoints from the predicted mixture and keeps the 6 trajectories that together cover the most probability. The share that a trajectory adds is its score. This needs no training, and the idea follows [TraDiE](https://arxiv.org/abs/2607.01133).
+
+```bash
+bash runner/scripts/eval.sh $RUN --output_selection coverage
+SELECTION=coverage bash runner/scripts/ensemble.sh val <run> <run> ...
+```
+
+| Validation, one step | mAP | minADE | minFDE | Miss rate |
+|---|---|---|---|---|
+| One run, default | 0.4507 | 0.5802 | 1.1937 | 0.1215 |
+| One run, coverage | 0.4774 | 0.5945 | 1.2381 | 0.1083 |
+| Ensemble of 9, default | 0.4699 | 0.5504 | 1.1210 | 0.1117 |
+| Ensemble of 9, coverage | 0.5064 | 0.5917 | 1.2255 | 0.0908 |
+
+Coverage improves mAP and miss rate, and costs a little minADE and minFDE. It works on single agents only, so it does not support `--interactive`.
+
 To write a leaderboard submission for the test split:
 
 ```bash

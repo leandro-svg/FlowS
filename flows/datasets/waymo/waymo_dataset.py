@@ -544,7 +544,8 @@ class WaymoDataset(DatasetTemplate):
                     'pred_scores': pred_scores[obj_idx, :].cpu().numpy() if not inter_pred else pred_scores[obj_idx, :],
                     'object_id': input_dict['center_objects_id'][obj_idx],
                     'object_type': input_dict['center_objects_type'][obj_idx],
-                    'track_index_to_predict': input_dict['track_index_to_predict'][obj_idx].cpu().numpy()
+                    'track_index_to_predict': input_dict['track_index_to_predict'][obj_idx].cpu().numpy(),
+                    'final_scores': batch_dict.get('final_scores', False),
                 }
 
                 if 'center_gt_trajs_src' in input_dict:
@@ -553,7 +554,8 @@ class WaymoDataset(DatasetTemplate):
                 if flag_submission and (not inter_pred):
                     sort_idxs = single_pred_dict['pred_scores'].argsort()[::-1]
                     single_pred_dict['pred_scores'] = single_pred_dict['pred_scores'][sort_idxs][:6]
-                    single_pred_dict['pred_scores'] += np.argsort(np.argsort(single_pred_dict['pred_scores']))  # Break ties
+                    if not single_pred_dict['final_scores']:
+                        single_pred_dict['pred_scores'] += np.argsort(np.argsort(single_pred_dict['pred_scores']))  # Break ties
                     single_pred_dict['pred_trajs'] = single_pred_dict['pred_trajs'][sort_idxs][:6]
 
 

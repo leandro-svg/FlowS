@@ -10,6 +10,7 @@ from torch import nn
 
 from flows.utils.denoising_data_rescale import shift_data_to_denormalize, shift_data_to_normalize
 from flows.utils import motion_utils
+from flows.utils.coverage_selection import STEPS, select_by_coverage
 
 from .flow_matching_core import FlowMatchingCore
 from .displacement_field import DisplacementField
@@ -409,6 +410,9 @@ class FlowMatcher(nn.Module):
                     min_dist=rerank_min, weight=rerank_w,
                 )
 
+        if getattr(self, 'output_selection', 'nms') == 'coverage':
+            return self._predict_by_coverage(batch_dict, displacement_trajs, displacement_scores, top_k)
+
         # Allow ensemble to request more modes per model via batch_dict flag
         effective_top_k = batch_dict.get('ensemble_modes_per_model', top_k)
         effective_top_k = min(effective_top_k, displacement_scores.shape[1])
@@ -444,6 +448,23 @@ class FlowMatcher(nn.Module):
         batch_dict['pred_trajs'] = displacement_trajs_top
 
         return displacement_trajs_top, displacement_scores_top, batch_dict
+
+    def _predict_by_coverage(self, batch_dict, trajs, logits, top_k):
+        """Pick the output with select_by_coverage. Also stores all candidates, which an ensemble pools."""
+        pred = self.model.denoising_decoder.forward_ret_dict['pred_list'][-1][1]
+        velocity = batch_dict['input_dict']['center_objects_world'][:, 7:9].to(trajs.device)
+        candidates = {
+            'trajs': trajs[..., :2],
+            'log_probs': logits.log_softmax(dim=1),
+            'gaussians': pred[:, :, list(STEPS), 2:5],
+            'speed': velocity.norm(dim=-1),
+        }
+        idx, scores = select_by_coverage(**candidates, num_out=top_k, num_samples=self.coverage_samples)
+        batch_dict['candidates'] = candidates
+        batch_dict['final_scores'] = True     # scores are probabilities already, use them as they are
+        batch_dict['pred_scores'] = scores
+        batch_dict['pred_trajs'] = trajs[torch.arange(len(trajs), device=trajs.device)[:, None], idx]
+        return batch_dict['pred_trajs'], scores, batch_dict
 
     def get_total_parameters(self):
         """Get total parameter count including all components."""

@@ -22,6 +22,7 @@ import tqdm
 
 from flows.utils.init_objective import prepare_denoiser_data
 from flows.utils import common_utils, motion_utils
+from flows.utils.coverage_selection import select_by_coverage
 from .submission import serialize_single_batch, save_submission_file
 
 
@@ -158,7 +159,7 @@ def _ensemble_weighted_trajectory_fusion(
 
 def deep_copy_dict(batch_dict, scores, trajs):
     batch_dict_copy = {}
-    keys_to_del = ['denoiser_dict', 'encoder_output', 'denoiser_output']
+    keys_to_del = ['denoiser_dict', 'encoder_output', 'denoiser_output', 'candidates']
     for key, val in batch_dict.items():
         if key not in keys_to_del:
             batch_dict_copy[key] = copy.deepcopy(val)
@@ -173,13 +174,14 @@ def eval_one_epoch_ensemble(denoisers, test_loader, cfg, epoch_id, logger,
                             ensemble_max_modes=6, nms_radius=None, score_temperature=None,
                             modes_per_model=None, use_sigmoid_scores=False,
                             ensemble_score_norm='per_model',
-                            ensemble_fusion='nms'):
+                            ensemble_fusion='nms', coverage_samples=4096):
     """Evaluate an ensemble: pool the modes of all models, then keep 6.
 
     ensemble_score_norm:
         none: use the scores as they are
         per_model: every model gets the same total weight
         global: softmax over all candidates
+    ensemble_fusion='coverage' pools all candidates of all models with equal weight and ignores the score options.
     """
     assert isinstance(denoisers, (list, tuple)) and len(denoisers) >= 2, 'Need >=2 denoisers for ensemble'
 
@@ -229,6 +231,7 @@ def eval_one_epoch_ensemble(denoisers, test_loader, cfg, epoch_id, logger,
             # Run each model and collect [N,K,T,2] + [N,K]
             trajs_list = []
             scores_list = []
+            candidates = []
             base_batch_out = None
 
             for mi, denoiser in enumerate(denoisers):
@@ -253,6 +256,8 @@ def eval_one_epoch_ensemble(denoisers, test_loader, cfg, epoch_id, logger,
 
                 trajs_list.append(batch_out['pred_trajs'])
                 scores_list.append(batch_out['pred_scores'])
+                if ensemble_fusion == 'coverage':
+                    candidates.append(batch_out.pop('candidates'))
 
                 # Restore if it existed
                 if original_steps is not None:
@@ -278,7 +283,12 @@ def eval_one_epoch_ensemble(denoisers, test_loader, cfg, epoch_id, logger,
                 log_scores = torch.log(pred_scores_all.clamp(min=1e-8))
                 pred_scores_all = torch.softmax(log_scores / _s_temp, dim=1)
 
-            if ensemble_fusion == 'wtf':
+            if ensemble_fusion == 'coverage':
+                pool = {k: torch.cat([c[k] for c in candidates], dim=1) for k in ('trajs', 'log_probs', 'gaussians')}
+                idx, pred_scores_ens = select_by_coverage(
+                    **pool, speed=candidates[0]['speed'], num_out=ensemble_max_modes, num_samples=coverage_samples)
+                pred_trajs_ens = pool['trajs'][torch.arange(len(idx), device=idx.device)[:, None], idx]
+            elif ensemble_fusion == 'wtf':
                 pred_trajs_ens, pred_scores_ens = _ensemble_weighted_trajectory_fusion(
                     pred_trajs_all, pred_scores_all, max_modes=ensemble_max_modes,
                     merge_radius=nms_radius,  # None = adaptive 2.5-3.5m

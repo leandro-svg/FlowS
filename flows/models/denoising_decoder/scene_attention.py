@@ -61,7 +61,7 @@ class SceneAgentAttention(nn.Module):
             return query_content
 
         scene_idx, a_max, S = self._build_scene_layout(B, batch_sample_count, query_content.device)
-        if scene_idx is None or a_max <= 1:
+        if scene_idx is None:
             return query_content
 
         padded = query_content.new_zeros(S, a_max, K, D)

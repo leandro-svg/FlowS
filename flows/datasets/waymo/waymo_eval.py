@@ -153,7 +153,8 @@ def transform_preds_to_waymo_format(pred_dicts, top_k_for_eval=-1, eval_second=8
             cur_pred['pred_scores'] = cur_pred['pred_scores'][sort_idxs]
             cur_pred['pred_trajs'] = cur_pred['pred_trajs'][sort_idxs]
 
-            cur_pred['pred_scores'] = cur_pred['pred_scores'] / cur_pred['pred_scores'].sum()
+            if not cur_pred.get('final_scores', False):
+                cur_pred['pred_scores'] = cur_pred['pred_scores'] / cur_pred['pred_scores'].sum()
 
             if not inter_pred:
                 batch_pred_trajs[scene_idx, obj_idx] = cur_pred['pred_trajs'][:topK, np.newaxis, 4::sampled_interval, :][:, :, :num_frame_to_eval, :]
