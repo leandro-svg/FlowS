@@ -1,18 +1,49 @@
-# FlowS: One-Step Motion Prediction via Local Transport Conditioning
+<h1 align="center">FlowS: One-Step Motion Prediction via Local Transport Conditioning</h1>
 
-Leandro Di Bella, Bruno Cornelis, Adrian Munteanu
-Vrije Universiteit Brussel (ETRO) and imec
+<p align="center">
+  Leandro Di Bella · Bruno Cornelis · Adrian Munteanu<br>
+  Vrije Universiteit Brussel (ETRO) and imec
+</p>
 
-[![arXiv](https://img.shields.io/badge/arXiv-2604.26065-b31b1b)](https://arxiv.org/abs/2604.26065)
+<p align="center">
+  <a href="https://arxiv.org/abs/2604.26065"><img src="https://img.shields.io/badge/arXiv-2604.26065-b31b1b" alt="arXiv"></a>
+  <a href="https://leandro-svg.github.io/FlowS/"><img src="https://img.shields.io/badge/Project-page-F47B2A" alt="Project page"></a>
+  <a href="https://leandro-svg.github.io/FlowS/#video"><img src="https://img.shields.io/badge/Video-100%20s-151B28" alt="Video"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4D7CFE" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <img src="docs/static/img/teaser.gif" width="100%" alt="FlowS on real Waymo scenes: learned anchors move to their predictions in one step">
+  <br>
+  <sub>Real WOMD validation scenes. <b>Blue:</b> the 64 learned anchors per agent. <b>Orange:</b> FlowS after one step, with 6 trajectories kept per agent. <b>Dashed:</b> ground truth.</sub>
+</p>
 
 FlowS predicts the future motion of traffic agents with a single network evaluation. One-step integration is accurate when the transport problem is local, and FlowS makes it local with two parts:
 
 - **Learned prior.** A scene-conditioned network proposes *K* anchor trajectories per agent, each already close to a plausible future.
 - **Step-consistent displacement field.** A field *s(X, t, d, c)* predicts the displacement over a step of size *d*. Two small steps must agree with one large step, so a single step at *d* = 1 keeps the accuracy of many.
 
-![Flow model, step-consistent displacement field and one-step inference](assets/displacement_field.svg)
+<p align="center"><img src="docs/static/img/arch.png" width="100%" alt="FlowS pipeline: scene, scene encoder, learned prior with 64 anchors, one step, 6 predictions"></p>
+
+| **0.4703** | **0.4804** | **13 ms** | **1 step** |
+|:---:|:---:|:---:|:---:|
+| mAP, WOMD test (ensemble) | Soft mAP, WOMD test (ensemble) | per scene on one A100 | within 0.002 mAP of 16 steps |
+
+## How it works
+
+From scene-agnostic Gaussian noise, one step has to find the right behaviour and then travel a long way. The learned prior starts each prediction near a plausible future, which shortens the mean distance to the true future by 36%. The single step is then a short correction.
+
+<p align="center"><img src="docs/static/img/prior.png" width="88%" alt="Gaussian start versus learned prior on a forking road"></p>
+
+The displacement field is trained along the straight path from anchor to future, so that two steps of size *d* land where one step of size 2*d* lands. At inference, one step with *d* = 1 maps each anchor to its prediction.
+
+<p align="center"><img src="docs/static/img/consistency.png" width="100%" alt="A straight anchored path, two half steps equal one step, inference in one step"></p>
 
 ## Results
+
+On the WOMD test set, the FlowS ensemble has the best Soft mAP and mAP among the published methods compared in the paper. The ensemble combines 6 independently trained models; the ring marks the single model.
+
+<p align="center"><img src="docs/static/img/leaderboard.png" width="100%" alt="WOMD test leaderboard: Soft mAP and mAP"></p>
 
 Waymo Open Motion Dataset (WOMD), one inference step:
 
@@ -23,6 +54,13 @@ Waymo Open Motion Dataset (WOMD), one inference step:
 | Test | FlowS, ensemble | 0.4703 | 0.4804 | 0.5558 | 1.1294 | 0.1117 |
 
 The validation row is the mean over independently trained runs. A single run varies by about ±0.002 mAP.
+
+One step keeps FlowS fast: about 13 ms per scene on one A100, against 20 ms for MTR under the same protocol. Sixteen steps instead of one change mAP by only 0.0017.
+
+<p align="center"><img src="docs/static/img/speed.png" width="100%" alt="Latency: MTR versus FlowS per scene, and FlowS with 16 steps versus 1 step"></p>
+
+<p align="center"><img src="docs/static/img/scenes.png" width="100%" alt="Six Waymo validation scenes with one-step FlowS predictions and ground truth"><br>
+<sub>Hand-picked WOMD validation scenes. <b>Orange:</b> the 6 FlowS trajectories per agent, from one network evaluation. <b>Dashed:</b> ground truth.</sub></p>
 
 ## Installation
 
@@ -88,6 +126,10 @@ SELECTION=coverage bash runner/scripts/ensemble.sh val <run> <run> ...
 | Ensemble of 9, coverage | 0.5064 | 0.5917 | 1.2255 | 0.0908 |
 
 Coverage improves mAP and miss rate, and costs a little minADE and minFDE. It works on single agents only, so it does not support `--interactive`.
+
+<p align="center"><img src="docs/static/img/coverage.png" width="100%" alt="Validation mAP with the paper's selection and with coverage selection, for motion and joint prediction"></p>
+
+The joint-prediction rows in this figure come from an experimental version of coverage selection that is not in this release yet.
 
 To write a leaderboard submission for the test split:
 
