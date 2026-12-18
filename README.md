@@ -2,10 +2,12 @@
 
 <p align="center">
   Leandro Di Bella · Bruno Cornelis · Adrian Munteanu<br>
-  Vrije Universiteit Brussel (ETRO) and imec
+  Vrije Universiteit Brussel (ETRO) and imec<br>
+  <b>IEEE Robotics and Automation Letters (RA-L), 2026</b>
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/IEEE%20RA--L-2026-00629B" alt="IEEE RA-L 2026">
   <a href="https://arxiv.org/abs/2604.26065"><img src="https://img.shields.io/badge/arXiv-2604.26065-b31b1b" alt="arXiv"></a>
   <a href="https://leandro-svg.github.io/FlowS/"><img src="https://img.shields.io/badge/Project-page-F47B2A" alt="Project page"></a>
   <a href="https://leandro-svg.github.io/FlowS/#video"><img src="https://img.shields.io/badge/Video-100%20s-151B28" alt="Video"></a>
@@ -178,7 +180,7 @@ On a Slurm cluster, submit the same scripts from the repository root, for exampl
 @article{dibella2026flows,
   title   = {FlowS: One-Step Motion Prediction via Local Transport Conditioning},
   author  = {Di Bella, Leandro and Cornelis, Bruno and Munteanu, Adrian},
-  journal = {arXiv preprint arXiv:2604.26065},
+  journal = {IEEE Robotics and Automation Letters},
   year    = {2026}
 }
 ```
